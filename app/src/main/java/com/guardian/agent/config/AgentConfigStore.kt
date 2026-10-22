@@ -42,8 +42,8 @@ class AgentConfigStore(context: Context) {
         return AgentConfig(
             serverUrl = prefs.getString(KEY_SERVER_URL, "") ?: "",
             systemId = systemId,
-            registrationToken = prefs.getString(KEY_REGISTRATION_TOKEN, null),
-            agentToken = prefs.getString(KEY_AGENT_TOKEN, null),
+            registrationToken = readSecret(KEY_REGISTRATION_TOKEN),
+            agentToken = readSecret(KEY_AGENT_TOKEN),
             agentVersion = prefs.getString(KEY_AGENT_VERSION, null)?.takeIf { it.isNotBlank() }
                 ?: BuildConfig.DEFAULT_AGENT_VERSION,
             pairingComplete = prefs.getBoolean(KEY_PAIRING_COMPLETE, false),
@@ -69,7 +69,7 @@ class AgentConfigStore(context: Context) {
             if (registrationToken.isNullOrBlank()) {
                 remove(KEY_PENDING_REGISTRATION_TOKEN)
             } else {
-                putString(KEY_PENDING_REGISTRATION_TOKEN, registrationToken.trim())
+                putString(KEY_PENDING_REGISTRATION_TOKEN, ConfigSecret.protect(registrationToken.trim()))
             }
             if (!isManagementModeChosen()) {
                 putString(KEY_MANAGEMENT_MODE, MANAGEMENT_MODE_UNSET)
@@ -79,7 +79,7 @@ class AgentConfigStore(context: Context) {
 
     fun completeManagementModeSetup(mode: String) {
         val pendingServerUrl = prefs.getString(KEY_PENDING_SERVER_URL, null)?.trim().orEmpty()
-        val pendingRegistrationToken = prefs.getString(KEY_PENDING_REGISTRATION_TOKEN, null)
+        val pendingRegistrationToken = readSecret(KEY_PENDING_REGISTRATION_TOKEN)
         writeBoth {
             putString(KEY_MANAGEMENT_MODE, mode)
             if (pendingServerUrl.isNotEmpty()) {
@@ -87,7 +87,7 @@ class AgentConfigStore(context: Context) {
                 if (pendingRegistrationToken.isNullOrBlank()) {
                     remove(KEY_REGISTRATION_TOKEN)
                 } else {
-                    putString(KEY_REGISTRATION_TOKEN, pendingRegistrationToken.trim())
+                    putString(KEY_REGISTRATION_TOKEN, ConfigSecret.protect(pendingRegistrationToken.trim()))
                 }
                 remove(KEY_PENDING_SERVER_URL)
                 remove(KEY_PENDING_REGISTRATION_TOKEN)
@@ -100,17 +100,19 @@ class AgentConfigStore(context: Context) {
     }
 
     fun saveRegistrationToken(token: String?) {
+        val protected = token?.trim()?.takeIf { it.isNotEmpty() }?.let(ConfigSecret::protect)
         writeBoth {
-            if (token.isNullOrBlank()) {
+            if (protected == null) {
                 remove(KEY_REGISTRATION_TOKEN)
             } else {
-                putString(KEY_REGISTRATION_TOKEN, token.trim())
+                putString(KEY_REGISTRATION_TOKEN, protected)
             }
         }
     }
 
     fun saveAgentToken(token: String) {
-        writeBoth { putString(KEY_AGENT_TOKEN, token) }
+        val protected = ConfigSecret.protect(token)
+        writeBoth { putString(KEY_AGENT_TOKEN, protected) }
     }
 
     fun savePairingComplete(complete: Boolean) {
@@ -118,11 +120,12 @@ class AgentConfigStore(context: Context) {
     }
 
     fun saveFcmToken(token: String) {
-        writeBoth { putString(KEY_FCM_TOKEN, token.trim()) }
+        val protected = ConfigSecret.protect(token.trim())
+        writeBoth { putString(KEY_FCM_TOKEN, protected) }
     }
 
     fun cachedFcmToken(): String? {
-        return prefs.getString(KEY_FCM_TOKEN, null)?.takeIf { it.isNotBlank() }
+        return readSecret(KEY_FCM_TOKEN)?.takeIf { it.isNotBlank() }
     }
 
     fun saveManagementMode(mode: String) {
@@ -135,7 +138,7 @@ class AgentConfigStore(context: Context) {
             if (registrationToken.isNullOrBlank()) {
                 remove(KEY_REGISTRATION_TOKEN)
             } else {
-                putString(KEY_REGISTRATION_TOKEN, registrationToken.trim())
+                putString(KEY_REGISTRATION_TOKEN, ConfigSecret.protect(registrationToken.trim()))
             }
             if (!isManagementModeChosen()) {
                 putString(KEY_MANAGEMENT_MODE, MANAGEMENT_MODE_EXCLUSIVE_DO)
@@ -167,6 +170,8 @@ class AgentConfigStore(context: Context) {
     private fun saveSystemId(systemId: String) {
         writeBoth { putString(KEY_SYSTEM_ID, systemId) }
     }
+
+    private fun readSecret(key: String): String? = ConfigSecret.unprotect(prefs.getString(key, null))
 
     private fun writeBoth(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit().apply(block).apply()

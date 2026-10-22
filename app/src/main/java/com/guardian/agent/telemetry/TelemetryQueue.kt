@@ -76,7 +76,14 @@ class TelemetryQueue internal constructor(private val queueFile: File) {
             .put("payload", payload)
             .put("created_at", System.currentTimeMillis())
         synchronized(queueFile) {
-            queueFile.appendText(entry.toString() + "\n")
+            val cap = if (kind == KIND_VIDEO) MAX_VIDEO_QUEUE else MAX_BROWSER_QUEUE
+            val existing = if (queueFile.exists()) {
+                queueFile.readLines().filter { it.isNotBlank() }
+            } else {
+                emptyList()
+            }
+            val kept = (existing + entry.toString()).takeLast(cap)
+            queueFile.writeText(kept.joinToString(separator = "\n", postfix = "\n"))
         }
     }
 

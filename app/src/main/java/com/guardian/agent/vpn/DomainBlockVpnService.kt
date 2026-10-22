@@ -47,10 +47,11 @@ class DomainBlockVpnService : VpnService() {
     private var vpnAllowedDomains = emptySet<String>()
     private var vpnBlockedMatcher: BlockedDomainMatcher = BlockedDomainMatcher.EMPTY
 
+    private val policyReloadExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val policyReloadReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
             if (intent?.action == ACTION_RELOAD_POLICY) {
-                Executors.newSingleThreadExecutor().execute {
+                policyReloadExecutor.execute {
                     GuardianApplication.from(context).domainPolicyStore.restore()
                     fetchPolicyAndReconcile()
                 }
@@ -62,7 +63,7 @@ class DomainBlockVpnService : VpnService() {
         super.onCreate()
         val filter = android.content.IntentFilter(ACTION_RELOAD_POLICY)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(policyReloadReceiver, filter, RECEIVER_EXPORTED)
+            registerReceiver(policyReloadReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(policyReloadReceiver, filter)
         }
@@ -88,6 +89,7 @@ class DomainBlockVpnService : VpnService() {
         try {
             unregisterReceiver(policyReloadReceiver)
         } catch (_: Exception) {}
+        policyReloadExecutor.shutdownNow()
         super.onDestroy()
     }
 

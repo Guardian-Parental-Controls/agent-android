@@ -3,6 +3,7 @@ package com.guardian.agent.policy
 import android.content.Context
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.os.Process
 import android.util.Log
 import com.guardian.agent.telemetry.AgentTelemetryRouter
 import com.guardian.agent.telemetry.IpcFraming
@@ -50,6 +51,18 @@ class PolicyIpcServer(
     }
 
     private fun handleClient(socket: LocalSocket) {
+        val peerUid = try {
+            socket.peerCredentials.uid
+        } catch (_: Exception) {
+            -1
+        }
+        if (peerUid != Process.myUid()) {
+            Log.w(TAG, "rejected IPC client from uid=$peerUid")
+            try {
+                socket.close()
+            } catch (_: Exception) {}
+            return
+        }
         socket.inputStream.use { input ->
             socket.outputStream.use { output ->
                 val header = ByteArray(4)

@@ -226,7 +226,7 @@ class AgentTelemetryRouter(private val context: Context) {
             .put("domain", domain)
         val result = AgentRestClient.postJson(config, "/api/registration/check", body)
         if (!result.success && result.statusCode == 0) {
-            return JSONObject().put("success", true).put("allowed", true)
+            return JSONObject().put("success", false).put("allowed", false).put("message", "Policy server unavailable")
         }
         return result.body
     }
@@ -319,7 +319,7 @@ class AgentTelemetryRouter(private val context: Context) {
             .put("domain", domain)
         val result = AgentRestClient.postJson(config, "/api/ai/check-policy", body)
         if (!result.success && result.statusCode == 0) {
-            return JSONObject().put("success", true).put("allowed", true)
+            return JSONObject().put("success", false).put("allowed", false).put("message", "Policy server unavailable")
         }
         return result.body
     }
@@ -342,7 +342,7 @@ class AgentTelemetryRouter(private val context: Context) {
             .put("title", title)
         val result = AgentRestClient.postJson(config, "/api/ai/check-prompt", body)
         if (!result.success && result.statusCode == 0) {
-            return JSONObject().put("success", true).put("allowed", true)
+            return JSONObject().put("success", false).put("allowed", false).put("message", "Policy server unavailable")
         }
         return result.body
     }

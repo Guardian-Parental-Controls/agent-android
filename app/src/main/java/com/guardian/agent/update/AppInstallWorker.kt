@@ -38,8 +38,8 @@ class AppInstallWorker(
         val apkUrl = inputData.getString(KEY_APK_URL)?.trim().orEmpty()
         val sha256Checksum = inputData.getString(KEY_CHECKSUM)?.trim().orEmpty()
 
-        if (packageName.isEmpty() || apkUrl.isEmpty()) {
-            Log.e(TAG, "Invalid work arguments: package=$packageName, url=$apkUrl")
+        if (packageName.isEmpty() || apkUrl.isEmpty() || !apkUrl.startsWith("https://") || sha256Checksum.isEmpty()) {
+            Log.e(TAG, "Refusing force-install without an HTTPS URL and SHA-256 checksum")
             return Result.failure()
         }
 
@@ -52,13 +52,11 @@ class AppInstallWorker(
         try {
             downloadFile(apkUrl, apkFile)
 
-            if (sha256Checksum.isNotEmpty()) {
-                val fileHash = computeSha256(apkFile)
-                if (!fileHash.equals(sha256Checksum, ignoreCase = true)) {
-                    Log.e(TAG, "SHA-256 validation failed for $packageName. Configured: $sha256Checksum, Actual: $fileHash")
-                    apkFile.delete()
-                    return Result.failure()
-                }
+            val fileHash = computeSha256(apkFile)
+            if (!fileHash.equals(sha256Checksum, ignoreCase = true)) {
+                Log.e(TAG, "SHA-256 validation failed for $packageName. Configured: $sha256Checksum, Actual: $fileHash")
+                apkFile.delete()
+                return Result.failure()
             }
 
             isRestrictionCleared = temporarilyAllowInstall()

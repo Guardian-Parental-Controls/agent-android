@@ -30,7 +30,7 @@ object ParentalAccessOtp {
 
     fun verifyOtp(enteredCode: String, secret: String, timeMs: Long = System.currentTimeMillis()): Boolean {
         if (enteredCode.length != 6 || !enteredCode.all { it.isDigit() }) return false
-        for (offset in -3..3) {
+        for (offset in -1..1) {
             val candidate = generateOtp(secret, timeMs + (offset * TIME_STEP_MS))
             if (enteredCode == candidate) return true
         }

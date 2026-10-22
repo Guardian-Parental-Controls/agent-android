@@ -209,6 +209,12 @@ class OtpLockActivity : AppCompatActivity() {
     }
 
     private fun verifyOtp() {
+        val guard = getSharedPreferences("guardian_otp_guard", MODE_PRIVATE)
+        val lockedUntil = guard.getLong("locked_until", 0L)
+        if (System.currentTimeMillis() < lockedUntil) {
+            Toast.makeText(this, "Too many attempts. Try again later.", Toast.LENGTH_LONG).show()
+            return
+        }
         val enteredCode = pinBuffer.toString()
         if (enteredCode.length != 6) {
             Toast.makeText(this, "Please enter a 6-digit OTP", Toast.LENGTH_SHORT).show()
@@ -230,11 +236,18 @@ class OtpLockActivity : AppCompatActivity() {
             ParentalAccessOtp.verifyOtp(enteredCode, agentToken)
         }
         if (!isValid) {
+            val attempts = guard.getInt("attempts", 0) + 1
+            val editor = guard.edit().putInt("attempts", if (attempts >= 5) 0 else attempts)
+            if (attempts >= 5) {
+                editor.putLong("locked_until", System.currentTimeMillis() + 15 * 60 * 1000L)
+            }
+            editor.apply()
             Toast.makeText(this, "Incorrect OTP. Please try again.", Toast.LENGTH_LONG).show()
             pinBuffer.clear()
             updateOtpField()
             return
         }
+        guard.edit().putInt("attempts", 0).putLong("locked_until", 0L).apply()
 
         // OTP is correct!
         if (intent.getBooleanExtra(EXTRA_CLOCK_TAMPER_UNLOCK, false)) {
