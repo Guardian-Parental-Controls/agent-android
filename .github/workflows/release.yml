@@ -108,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew assembleRelease --no-daemon
-          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          APK_SRC="$(scripts/find-release-apk.sh app/build/outputs/apk/release)"
           TAG="$GUARDIAN_AGENT_VERSION"
           mkdir -p dist
           APK_NAME="guardian-android-agent-${TAG}.apk"

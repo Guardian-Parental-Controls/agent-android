@@ -12,11 +12,7 @@ mkdir -p "$OUT_DIR"
 export GUARDIAN_AGENT_VERSION="$TAG"
 ./gradlew assembleRelease --no-daemon
 
-APK_SRC="app/build/outputs/apk/release/app-release.apk"
-[[ -f "$APK_SRC" ]] || {
-    echo "error: release APK not found at $APK_SRC" >&2
-    exit 1
-}
+APK_SRC="$(scripts/find-release-apk.sh app/build/outputs/apk/release)"
 
 APK_NAME="guardian-android-agent-${TAG}.apk"
 APK_DEST="${OUT_DIR}/${APK_NAME}"
