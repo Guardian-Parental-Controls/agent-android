@@ -10,7 +10,7 @@ APKSIGNER="$(find "$BUILD_TOOLS" -maxdepth 2 -name apksigner -type f 2>/dev/null
     exit 1
 }
 
-DIGEST="$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n1)"
+DIGEST="$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]:]+).*/\1/p' | head -n1)"
 [[ -n "$DIGEST" ]] || {
     echo "error: could not read signing certificate digest from $APK" >&2
     exit 1
