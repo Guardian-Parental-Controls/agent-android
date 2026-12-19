@@ -25,9 +25,12 @@ class CommandDispatcher(
     private val timeLimitStore: TimeLimitStore = app.timeLimitStore
     private val domainPolicyStore: DomainPolicyStore = app.domainPolicyStore
     private val lifecycleManager = DeviceLifecycleManager(context)
+    private val fileBrowser = com.guardian.agent.files.FileBrowserManager(context)
 
     fun handle(action: String, username: String, args: JSONObject): DispatchResult {
         return when (action) {
+            "file_job_start" -> handleFileJobStart(args)
+            "file_access_request" -> handleFileAccessRequest()
             "validate_user" -> handleValidateUser(username, args)
             "modify_time_left" -> handleModifyTimeLeft(username, args)
             "set_weekly_time_limits" -> handleWeeklyLimits(username, args)
@@ -47,6 +50,38 @@ class CommandDispatcher(
             "factory_reset" -> handleFactoryReset()
             else -> DispatchResult(false, "Unsupported action '$action'", JSONObject())
         }
+    }
+
+    private fun handleFileJobStart(args: JSONObject): DispatchResult {
+        val jobId = args.optString("job_id", "").trim()
+        val operation = args.optString("operation", "").trim()
+        val token = args.optString("token", "")
+        val spec = args.optJSONObject("spec") ?: JSONObject()
+        val resumeOffset = if (args.has("resume_offset")) {
+            args.optLong("resume_offset", 0L).coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        if (jobId.isEmpty() || !jobId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+            return DispatchResult(false, "Invalid file job request", JSONObject())
+        }
+        if (!fileBrowser.startJob(jobId, operation, token, spec, resumeOffset)) {
+            return DispatchResult(false, "Unsupported or unavailable file operation", JSONObject())
+        }
+        return DispatchResult(
+            true,
+            "File job accepted",
+            JSONObject().put("accepted", true).put("job_id", jobId),
+        )
+    }
+
+    private fun handleFileAccessRequest(): DispatchResult {
+        val opened = fileBrowser.openAllFilesSettings()
+        return DispatchResult(
+            true,
+            if (opened) "File access settings opened" else "Could not open file access settings",
+            JSONObject().put("opened", opened),
+        )
     }
 
     private fun handleValidateUser(username: String, args: JSONObject): DispatchResult {
