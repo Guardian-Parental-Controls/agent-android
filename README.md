@@ -25,3 +25,13 @@ Connectivity uses **FCM + short WebSocket sessions**, not a 24/7 socket. See the
 - `monitor/` — Usage stats and alert generation
 - `admin/` — Device Admin receiver
 - `ui/` — Pairing wizard, QR scanner, status screen
+
+## License
+
+Guardian is source-available under the [Noncommercial Source License 1.0
+(NCSL-1.0)](LICENSE.md). See [LICENSING.md](LICENSING.md) for permitted uses and
+obligations, and [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md) for commercial
+licensing. Releases published before this licence adoption remain available
+under MIT.
+
+The Gradle wrapper (`gradlew`, `gradlew.bat`) retains its Apache-2.0 licence.
